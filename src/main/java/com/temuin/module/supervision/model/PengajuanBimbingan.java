@@ -45,6 +45,12 @@ public class PengajuanBimbingan {
             );
         }
 
+        if (status == null) {
+            throw new IllegalArgumentException(
+                "Status pengajuan tidak boleh null."
+            );
+        }
+
         this.id = id;
         this.timId = timId;
         this.dosenId = dosenId;

@@ -1,7 +1,9 @@
 package com.temuin.ui;
-
+import com.temuin.module.competition.CompetitionModule;
 import javax.swing.*;
 import java.awt.*;
+
+import com.temuin.module.supervision.ui.SupervisionFrame;
 
 public class MainFrame extends JFrame {
 
@@ -36,10 +38,10 @@ public class MainFrame extends JFrame {
                 showModule("Rekrutmen Anggota"));
 
         supervisionButton.addActionListener(e ->
-                showModule("Pengajuan Dosen"));
+                new SupervisionFrame().setVisible(true));
 
         competitionButton.addActionListener(e ->
-                showModule("Informasi Lomba"));
+                CompetitionModule.buka(this));
     }
 
     private void showModule(String moduleName) {

@@ -116,31 +116,128 @@ public class JdbcPengajuanRepository implements PengajuanRepository {
         }
     }
 
+    
     @Override
     public boolean updateStatus(PengajuanBimbingan pengajuan, int dosenId) {
 
-        String sql = """
-        UPDATE pengajuan_bimbingan
-        SET status = ?
-        WHERE id = ?
-        AND dosen_id = ?
-        AND status IN ('pending', 'menunggu')
+        String sqlProfil = """
+            SELECT status_bimbingan, kuota_bimbingan, kuota_terisi
+            FROM profil_dosen
+            WHERE user_id = ?
+            FOR UPDATE
         """;
 
-        try (
-            Connection connection = DatabaseConnection.getConnection();
-            PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-            statement.setString(1, pengajuan.getStatus().getDatabaseValue());
-            statement.setInt(2, pengajuan.getId());
-            statement.setInt(3, dosenId);
+        String sqlPengajuan = """
+            UPDATE pengajuan_bimbingan
+            SET status = ?
+            WHERE id = ?
+            AND dosen_id = ?
+            AND status IN ('pending', 'menunggu')
+        """;
 
-            return statement.executeUpdate() > 0;
+        String sqlKuota = """
+            UPDATE profil_dosen
+            SET kuota_terisi = kuota_terisi + 1
+            WHERE user_id = ?
+        """;
+
+        try (Connection connection = DatabaseConnection.getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try {
+                // 1. Ambil dan kunci profil dosen
+                try (PreparedStatement statement =
+                        connection.prepareStatement(sqlProfil)) {
+
+                    statement.setInt(1, dosenId);
+
+                    try (ResultSet result = statement.executeQuery()) {
+
+                        if (!result.next()) {
+                            throw new IllegalStateException(
+                                "Profil dosen tidak ditemukan."
+                            );
+                        }
+
+                        String statusBimbingan =
+                                result.getString("status_bimbingan");
+
+                        int kuotaMaksimal =
+                                result.getInt("kuota_bimbingan");
+
+                        int kuotaTerisi =
+                                result.getInt("kuota_terisi");
+
+                        // 2. Validasi hanya ketika pengajuan diterima
+                        if (pengajuan.getStatus() == StatusPengajuan.DITERIMA) {
+
+                            if (!"terbuka".equalsIgnoreCase(statusBimbingan)) {
+                                throw new IllegalStateException(
+                                    "Dosen sedang menutup penerimaan bimbingan."
+                                );
+                            }
+
+                            if (kuotaTerisi >= kuotaMaksimal) {
+                                throw new IllegalStateException(
+                                    "Kuota bimbingan dosen sudah penuh."
+                                );
+                            }
+                        }
+                    }
+                }
+
+                // 3. Update status pengajuan
+                try (PreparedStatement statement =
+                        connection.prepareStatement(sqlPengajuan)) {
+
+                    statement.setString(
+                        1, pengajuan.getStatus().getDatabaseValue()
+                    );
+                    statement.setInt(2, pengajuan.getId());
+                    statement.setInt(3, dosenId);
+
+                    int berhasil = statement.executeUpdate();
+
+                    if (berhasil == 0) {
+                        connection.rollback();
+                        return false;
+                    }
+                }
+
+                // 4. Tambah kuota hanya jika diterima
+                if (pengajuan.getStatus() == StatusPengajuan.DITERIMA) {
+
+                    try (PreparedStatement statement =
+                            connection.prepareStatement(sqlKuota)) {
+
+                        statement.setInt(1, dosenId);
+
+                        if (statement.executeUpdate() == 0) {
+                            throw new SQLException(
+                                "Gagal memperbarui kuota dosen."
+                            );
+                        }
+                    }
+                }
+
+                // 5. Simpan seluruh perubahan
+                connection.commit();
+                return true;
+
+            } catch (SQLException | RuntimeException e) {
+
+                connection.rollback();
+                throw e;
+            }
 
         } catch (SQLException e) {
-            throw new RuntimeException("Gagal memperbarui status pengajuan.", e);
+            throw new RuntimeException(
+                "Gagal memperbarui status pengajuan.", e
+            );
         }
     }
+
 
     private PengajuanBimbingan mapResult(ResultSet result) throws SQLException {
 

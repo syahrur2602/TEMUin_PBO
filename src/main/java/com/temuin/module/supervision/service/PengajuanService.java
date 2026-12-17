@@ -3,12 +3,15 @@ package com.temuin.module.supervision.service;
 
 import com.temuin.module.supervision.model.PengajuanBimbingan;
 import com.temuin.module.supervision.repository.PengajuanRepository;
+import com.temuin.module.supervision.model.NotifikasiBimbingan;
+import com.temuin.module.supervision.model.NotifikasiDiterima;
+import com.temuin.module.supervision.model.NotifikasiDitolak;
 
 import java.util.ArrayList;
 
 public class PengajuanService {
 
-    private PengajuanRepository repository;
+    private final PengajuanRepository repository;
 
     public PengajuanService(PengajuanRepository repository) {
         this.repository = repository;
@@ -32,7 +35,7 @@ public class PengajuanService {
     }
 
     // Menerima pengajuan
-    public boolean terimaPengajuan(int pengajuanId, int dosenId) {
+    public NotifikasiBimbingan terimaPengajuan(int pengajuanId, int dosenId) {
 
         PengajuanBimbingan pengajuan =
                 repository.findById(pengajuanId);
@@ -51,11 +54,19 @@ public class PengajuanService {
 
         pengajuan.terima();
 
-        return repository.updateStatus(pengajuan, dosenId);
+        boolean berhasil = repository.updateStatus(pengajuan, dosenId);
+
+        if (!berhasil) {
+            throw new IllegalStateException(
+                "Pengajuan gagal diterima atau sudah diproses."
+            );
+        }
+
+        return new NotifikasiDiterima(pengajuanId);
     }
 
     // Menolak pengajuan
-    public boolean tolakPengajuan(int pengajuanId, int dosenId) {
+    public NotifikasiBimbingan tolakPengajuan(int pengajuanId, int dosenId) {
 
         PengajuanBimbingan pengajuan =
                 repository.findById(pengajuanId);
@@ -74,6 +85,14 @@ public class PengajuanService {
 
         pengajuan.tolak();
 
-        return repository.updateStatus(pengajuan, dosenId);
+        boolean berhasil = repository.updateStatus(pengajuan, dosenId);
+
+        if (!berhasil) {
+            throw new IllegalStateException(
+                "Pengajuan gagal ditolak atau sudah diproses."
+            );
+        }
+
+        return new NotifikasiDitolak(pengajuanId);
     }
 }

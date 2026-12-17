@@ -6,6 +6,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 
+import com.temuin.module.supervision.model.NotifikasiBimbingan;
 import com.temuin.module.supervision.model.PengajuanBimbingan;
 import com.temuin.module.supervision.service.PengajuanService;
 
@@ -107,6 +108,7 @@ public class DaftarPengajuanPanel extends JPanel {
         }
     }
 
+    
     private void ubahStatus(boolean diterima) {
 
         int selectedRow = tabelPengajuan.getSelectedRow();
@@ -121,22 +123,27 @@ public class DaftarPengajuanPanel extends JPanel {
 
         int pengajuanId = (int) modelTabel.getValueAt(selectedRow, 0);
 
-
         try {
 
-            int dosenId = Integer.parseInt(dosenIdField.getText().trim());
+            int dosenId = Integer.parseInt(
+                dosenIdField.getText().trim()
+            );
+
+            NotifikasiBimbingan notifikasi;
 
             if (diterima) {
-                service.terimaPengajuan(pengajuanId, dosenId);
+                notifikasi = service.terimaPengajuan(
+                    pengajuanId, dosenId
+                );
             } else {
-                service.tolakPengajuan(pengajuanId, dosenId);
+                notifikasi = service.tolakPengajuan(
+                    pengajuanId, dosenId
+                );
             }
 
             JOptionPane.showMessageDialog(
                 this,
-                diterima
-                    ? "Pengajuan berhasil diterima."
-                    : "Pengajuan berhasil ditolak."
+                notifikasi.buatPesan()
             );
 
             muatData();
@@ -149,4 +156,5 @@ public class DaftarPengajuanPanel extends JPanel {
             );
         }
     }
+
 }

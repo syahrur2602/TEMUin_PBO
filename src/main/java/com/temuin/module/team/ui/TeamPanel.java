@@ -3,8 +3,10 @@ package com.temuin.module.team.ui;
 
 import com.temuin.module.competition.model.InfoLomba;
 import com.temuin.module.competition.repository.JdbcLombaRepository;
+import com.temuin.module.competition.repository.LombaRepository;
 import com.temuin.module.team.model.MahasiswaOption;
 import com.temuin.module.team.repository.JdbcTimRepository;
+import com.temuin.module.team.repository.MahasiswaRepository;
 import com.temuin.module.team.service.TimException;
 import com.temuin.module.team.service.TimService;
 import com.temuin.shared.model.TimLomba;
@@ -24,8 +26,9 @@ public class TeamPanel extends JPanel {
 
     private int ketuaId;
 
-    private final JdbcTimRepository repository;
     private final TimService timService;
+private final MahasiswaRepository mahasiswaRepository;
+private final LombaRepository lombaRepository;;
 
     private final List<TimLomba> daftarTim = new ArrayList<>();
 
@@ -36,16 +39,20 @@ public class TeamPanel extends JPanel {
 
     // ================= CONSTRUCTOR =================
 
-    public TeamPanel() {
+   public TeamPanel(
+        TimService timService,
+        MahasiswaRepository mahasiswaRepository,
+        LombaRepository lombaRepository
+) {
+    this.timService = timService;
+    this.mahasiswaRepository = mahasiswaRepository;
+    this.lombaRepository = lombaRepository;
 
-        repository = new JdbcTimRepository();
-        timService = new TimService(repository);
+    setLayout(new BorderLayout());
+    setBackground(LIGHT_BG);
 
-        setLayout(new BorderLayout());
-        setBackground(LIGHT_BG);
-
-        tampilkanPilihanMahasiswa();
-    }
+    tampilkanPilihanMahasiswa();
+}
 
     // ================= PILIH MAHASISWA =================
 
@@ -86,7 +93,7 @@ public class TeamPanel extends JPanel {
         try {
 
             List<MahasiswaOption> mahasiswa =
-                    repository.getDaftarMahasiswa();
+        mahasiswaRepository.findAll();
 
             for (MahasiswaOption data : mahasiswa) {
                 cbMahasiswa.addItem(data);
@@ -428,21 +435,17 @@ public class TeamPanel extends JPanel {
         }
     }
 
-   private String labelStatus(TimLomba tim) {
+  private String labelStatus(TimLomba tim) {
 
-    if ("banned".equalsIgnoreCase(tim.getStatusTim())) {
-        return "Diblokir";
-    }
-
-    if ("closed".equalsIgnoreCase(tim.getStatusTim())) {
-        return "Ditutup";
+    if (!tim.getAturanStatus().bolehMenerimaAnggota()) {
+        return tim.getAturanStatus().getLabelStatus();
     }
 
     if (tim.getJumlahDiterima() >= tim.getJumlahAnggota()) {
         return "Kuota Penuh";
     }
 
-    return "Dibuka";
+    return tim.getAturanStatus().getLabelStatus();
 }
 
     private String nilaiAtauStrip(String nilai) {
@@ -504,7 +507,7 @@ public class TeamPanel extends JPanel {
 
         TimLomba tim = timTerpilih();
 
-       if (!"open".equalsIgnoreCase(tim.getStatusTim())) {
+      if (!tim.getAturanStatus().bolehMenerimaAnggota()) {
     JOptionPane.showMessageDialog(
             this,
             "Pendaftaran tim ini tidak sedang dibuka.",
@@ -557,7 +560,7 @@ public class TeamPanel extends JPanel {
 
             // TeamPanel hanya menyiapkan data lomba untuk form.
             List<InfoLomba> daftarLomba =
-                    new JdbcLombaRepository().findAll();
+                  lombaRepository.findAll();
 
             TimFormDialog dialog = new TimFormDialog(
                     SwingUtilities.getWindowAncestor(this),

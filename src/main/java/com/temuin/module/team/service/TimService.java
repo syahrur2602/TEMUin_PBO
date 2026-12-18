@@ -85,7 +85,7 @@ public class TimService {
             // tim dapat dibuka kembali.
             if (jumlahDiterima >= tim.getJumlahAnggota()) {
                 tim.setAturanStatus(new StatusDitutup());
-            } else if (tim.getAturanStatus().getNamaStatus().equals("closed")) {
+            } else if (tim.getAturanStatus().bolehDibukaKembali()) {
                 tim.setAturanStatus(new StatusDibuka());
             }
 

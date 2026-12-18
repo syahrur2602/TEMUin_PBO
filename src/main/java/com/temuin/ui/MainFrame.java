@@ -1,8 +1,14 @@
 package com.temuin.ui;
 
 import com.temuin.module.competition.CompetitionModule;
+import com.temuin.module.competition.repository.JdbcLombaRepository;
+
 import javax.swing.*;
 import java.awt.*;
+
+import com.temuin.module.team.repository.JdbcMahasiswaRepository;
+import com.temuin.module.team.repository.JdbcTimRepository;
+import com.temuin.module.team.service.TimService;
 import com.temuin.module.team.ui.TeamPanel;
 import com.temuin.module.supervision.ui.SupervisionFrame;
 import com.temuin.module.recruitment.ui.RecruitmentPanel;
@@ -40,7 +46,11 @@ public class MainFrame extends JFrame {
                         teamFrame.setSize(1000, 650);
                         teamFrame.setLocationRelativeTo(this);
 
-                        TeamPanel teamPanel = new TeamPanel();
+                      TeamPanel teamPanel = new TeamPanel(
+        new TimService(new JdbcTimRepository()),
+        new JdbcMahasiswaRepository(),
+        new JdbcLombaRepository()
+);
                         teamFrame.add(teamPanel);
 
                         teamFrame.setVisible(true);

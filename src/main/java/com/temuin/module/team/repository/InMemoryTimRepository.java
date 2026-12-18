@@ -59,4 +59,14 @@ public class InMemoryTimRepository implements TimRepository {
         TimLomba tim = findById(timId);
         return tim == null ? 0 : tim.getJumlahDiterima();
     }
+    @Override
+public boolean punyaTimAktif(int ketuaId) {
+    for (TimLomba tim : daftarTim) {
+        if (tim.getKetuaId() == ketuaId
+                && "open".equalsIgnoreCase(tim.getStatusTim())) {
+            return true;
+        }
+    }
+    return false;
+}
 }

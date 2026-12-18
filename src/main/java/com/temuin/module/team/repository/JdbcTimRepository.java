@@ -81,7 +81,30 @@ public class JdbcTimRepository implements TimRepository {
         }
         return daftarTim;
     }
+public boolean punyaTimAktif(int ketuaId) throws SQLException {
+    String sql = """
+        SELECT EXISTS (
+            SELECT 1
+            FROM tim_lomba
+            WHERE ketua_id = ?
+              AND LOWER(status_tim) = 'open'
+        )
+    """;
 
+    try (Connection conn = DatabaseConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+        stmt.setInt(1, ketuaId);
+
+        try (ResultSet rs = stmt.executeQuery()) {
+            if (rs.next()) {
+                return rs.getBoolean(1);
+            }
+        }
+    }
+
+    return false;
+}
     @Override
     public void update(TimLomba tim) throws SQLException {
         String sql = "UPDATE tim_lomba SET gambar=?, nama_lomba=?, "

@@ -1,8 +1,8 @@
 package com.temuin.module.team.service;
 
 import com.temuin.module.team.repository.TimRepository;
-import com.temuin.module.team.model.StatusDibuka;
-import com.temuin.module.team.model.StatusDitutup;
+import com.temuin.shared.model.StatusDibuka;
+import com.temuin.shared.model.StatusDitutup;
 import com.temuin.shared.model.TimLomba;
 
 import java.sql.SQLException;

@@ -1,4 +1,4 @@
-package com.temuin.module.team.model;
+package com.temuin.shared.model;
 
 public class StatusDibuka extends StatusTim{
     @Override

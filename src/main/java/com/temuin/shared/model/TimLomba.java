@@ -4,11 +4,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.temuin.module.team.model.StatusDiblokir;
-import com.temuin.module.team.model.StatusDibuka;
-import com.temuin.module.team.model.StatusDitutup;
-import com.temuin.module.team.model.StatusTim;
-
 public class TimLomba {
      private int id;
     private int ketuaId;

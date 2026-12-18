@@ -3,9 +3,9 @@ package com.temuin.module.team.demo;
 import com.temuin.module.team.repository.InMemoryTimRepository;
 import com.temuin.module.team.repository.TimRepository;
 import com.temuin.module.team.service.TimService;
-import com.temuin.module.team.model.StatusTim;
-import com.temuin.module.team.model.StatusDibuka;
-import com.temuin.module.team.model.StatusDitutup;
+import com.temuin.shared.model.StatusDibuka;
+import com.temuin.shared.model.StatusDitutup;
+import com.temuin.shared.model.StatusTim;
 import com.temuin.shared.model.TimLomba;
 
 import java.time.LocalDate;

@@ -24,12 +24,20 @@ public class TimService {
     public int buatTim(TimLomba tim) throws TimException {
         validasiData(tim);
 
-        tim.setJumlahDiterima(0);
-        tim.setAturanStatus(new StatusDibuka());
-        tim.setSudahDitinjau(false);
-
         try {
+            // Cek apakah ketua masih memiliki tim yang berstatus open.
+            if (timRepository.punyaTimAktif(tim.getKetuaId())) {
+                throw new TimException(
+                        "Kamu masih memiliki tim yang pendaftarannya dibuka. "
+                                + "Tutup pendaftaran tim sebelumnya sebelum membuat tim baru.");
+            }
+
+            tim.setJumlahDiterima(0);
+            tim.setAturanStatus(new StatusDibuka());
+            tim.setSudahDitinjau(false);
+
             return timRepository.save(tim);
+
         } catch (SQLException e) {
             throw new TimException("Gagal membuat tim.", e);
         }
@@ -40,6 +48,14 @@ public class TimService {
             return timRepository.findById(timId);
         } catch (SQLException e) {
             throw new TimException("Gagal mengambil data tim.", e);
+        }
+    }
+
+    public boolean punyaTimAktif(int ketuaId) throws TimException {
+        try {
+            return timRepository.punyaTimAktif(ketuaId);
+        } catch (SQLException e) {
+            throw new TimException("Gagal memeriksa status tim.", e);
         }
     }
 
@@ -59,8 +75,7 @@ public class TimService {
 
             if (tim.getJumlahAnggota() < jumlahDiterima) {
                 throw new TimException(
-                        "Kuota tidak boleh lebih kecil dari jumlah anggota yang diterima."
-                );
+                        "Kuota tidak boleh lebih kecil dari jumlah anggota yang diterima.");
             }
 
             tim.setJumlahDiterima(jumlahDiterima);

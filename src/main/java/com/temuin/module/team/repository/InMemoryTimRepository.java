@@ -38,12 +38,24 @@ public class InMemoryTimRepository implements TimRepository {
     }
 
     @Override
-    public void update(TimLomba tim) throws SQLException {
-        TimLomba dataLama = findById(tim.getId());
-        if (dataLama == null || dataLama.getKetuaId() != tim.getKetuaId()) {
-            throw new SQLException("Tim tidak ditemukan atau bukan milik ketua ini.");
-        }
+public void update(TimLomba tim) throws SQLException {
+    TimLomba dataLama = findById(tim.getId());
+
+    if (dataLama == null || dataLama.getKetuaId() != tim.getKetuaId()) {
+        throw new SQLException("Tim tidak ditemukan atau bukan milik ketua ini.");
     }
+
+    dataLama.setGambar(tim.getGambar());
+    dataLama.setNamaLomba(tim.getNamaLomba());
+    dataLama.setNamaTim(tim.getNamaTim());
+    dataLama.setDeskripsi(tim.getDeskripsi());
+    dataLama.setSkillsDibutuhkan(tim.getSkillsDibutuhkan());
+    dataLama.setJumlahAnggota(tim.getJumlahAnggota());
+    dataLama.setTanggalPenutupan(tim.getTanggalPenutupan());
+    dataLama.setKategori(tim.getKategori());
+    dataLama.setLombaId(tim.getLombaId());
+    dataLama.setStatusTim(tim.getStatusTim());
+}
 
     @Override
     public void close(int timId) throws SQLException {

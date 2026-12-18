@@ -63,4 +63,13 @@ public class KebutuhanRole {
         }
         this.terisi = terisi;
     }
+
+    public int getKuotaTersedia() {
+        return Math.max(0, this.kuota - this.terisi);
+    }
+
+    @Override
+    public String toString() {
+        return namaRole + " (Sisa slot: " + getKuotaTersedia() + ")";
+    }
 }

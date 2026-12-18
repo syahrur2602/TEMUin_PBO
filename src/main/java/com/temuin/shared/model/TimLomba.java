@@ -85,6 +85,8 @@ public class TimLomba {
         this.jumlahDiterima = jumlahDiterima;
     }
 
+
+
     public LocalDate getTanggalPenutupan() { return tanggalPenutupan; }
     public void setTanggalPenutupan(LocalDate tanggalPenutupan) {
         this.tanggalPenutupan = tanggalPenutupan;
@@ -125,5 +127,16 @@ public class TimLomba {
         } else {
             this.daftarRole = daftarRole;
         }
+    }
+
+    public void tambahKebutuhanRole(KebutuhanRole role) {
+        if (role != null) {
+            this.daftarRole.add(role);
+        }
+    }
+
+    @Override
+    public String toString(){
+        return namaTim + " - " + namaLomba + " [" + namaKetua + "]";
     }
 }

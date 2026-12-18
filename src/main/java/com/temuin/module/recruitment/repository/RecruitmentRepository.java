@@ -1,9 +1,9 @@
 package com.temuin.module.recruitment.repository;
 
-import com.temuin.module.recruitment.model.KebutuhanRole;
+import com.temuin.shared.model.KebutuhanRole;
 import com.temuin.module.recruitment.model.LamaranAnggota;
 import com.temuin.module.recruitment.model.StatusLamaran;
-import com.temuin.module.recruitment.model.TimLomba;
+import com.temuin.shared.model.TimLomba;
 
 import java.io.InputStream;
 import java.sql.*;
@@ -34,18 +34,18 @@ public class RecruitmentRepository {
     public List<TimLomba> findAllTim() throws SQLException {
         List<TimLomba> list = new ArrayList<>();
         String sql = """
-            SELECT t.*, u.nama AS nama_ketua,
-                   (SELECT COUNT(*) FROM lamaran_anggota la WHERE la.tim_id = t.id AND LOWER(la.status) = 'diterima') AS jml_diterima
-            FROM tim_lomba t
-            JOIN users u ON t.ketua_id = u.id
-            ORDER BY t.id ASC
-            """;
+                SELECT t.*, u.nama AS nama_ketua,
+                       (SELECT COUNT(*) FROM lamaran_anggota la WHERE la.tim_id = t.id AND LOWER(la.status) = 'diterima') AS jml_diterima
+                FROM tim_lomba t
+                JOIN users u ON t.ketua_id = u.id
+                ORDER BY t.id ASC
+                """;
 
-            try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
+            while (rs.next()) {
                 TimLomba tim = new TimLomba();
                 tim.setId(rs.getInt("id"));
                 tim.setKetuaId(rs.getInt("ketua_id"));
@@ -65,7 +65,8 @@ public class RecruitmentRepository {
                     tim.setTanggalPenutupan(tgl.toLocalDate());
                 }
 
-                // Petakan skills_dibutuhkan menjadi daftar KebutuhanRole dengan sisa kuota aktual
+                // Petakan skills_dibutuhkan menjadi daftar KebutuhanRole dengan sisa kuota
+                // aktual
                 Set<String> roleTerisi = findRoleTerisi(conn, tim.getId());
                 String rawSkills = tim.getSkillsDibutuhkan();
                 if (rawSkills != null && !rawSkills.isBlank()) {
@@ -73,8 +74,10 @@ public class RecruitmentRepository {
                     for (String s : rawSkills.split(",")) {
                         String clean = s.trim();
                         if (!clean.isEmpty()) {
-                            int sisa = roleTerisi.contains(clean.toLowerCase()) ? 0 : 1;
-                            tim.tambahKebutuhanRole(new KebutuhanRole(idx++, clean, sisa));
+                            int sudahTerisi = roleTerisi.contains(clean.toLowerCase()) ? 1 : 0;
+                            KebutuhanRole role = new KebutuhanRole(clean, "", 1, sudahTerisi);
+                            role.setId(idx++);
+                            tim.tambahKebutuhanRole(role);
                         }
                     }
                 }
@@ -101,16 +104,16 @@ public class RecruitmentRepository {
     public List<LamaranAnggota> findLamaranByTim(int timId) throws SQLException {
         List<LamaranAnggota> list = new ArrayList<>();
         String sql = """
-            SELECT la.*, u.nama AS nama_kandidat, pm.portofolio
-            FROM lamaran_anggota la
-            JOIN users u ON la.kandidat_id = u.id
-            LEFT JOIN profil_mahasiswa pm ON u.id = pm.user_id
-            WHERE la.tim_id = ?
-            ORDER BY la.id ASC
-            """;
+                SELECT la.*, u.nama AS nama_kandidat, pm.portofolio
+                FROM lamaran_anggota la
+                JOIN users u ON la.kandidat_id = u.id
+                LEFT JOIN profil_mahasiswa pm ON u.id = pm.user_id
+                WHERE la.tim_id = ?
+                ORDER BY la.id ASC
+                """;
 
-            try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, timId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -139,10 +142,12 @@ public class RecruitmentRepository {
             conn.setAutoCommit(false);
             try {
                 // 1. Validasi status tim & ketua
-                try (PreparedStatement psTim = conn.prepareStatement("SELECT status_tim, ketua_id FROM tim_lomba WHERE id = ? FOR UPDATE")) {
+                try (PreparedStatement psTim = conn
+                        .prepareStatement("SELECT status_tim, ketua_id FROM tim_lomba WHERE id = ? FOR UPDATE")) {
                     psTim.setInt(1, lamaran.getTimId());
                     try (ResultSet rs = psTim.executeQuery()) {
-                        if (!rs.next()) throw new Exception("Tim lomba tidak ditemukan.");
+                        if (!rs.next())
+                            throw new Exception("Tim lomba tidak ditemukan.");
                         if (!"open".equalsIgnoreCase(rs.getString("status_tim"))) {
                             throw new Exception("Lowongan tim ini sudah ditutup.");
                         }
@@ -153,7 +158,8 @@ public class RecruitmentRepository {
                 }
 
                 // 2. Validasi duplikasi lamaran kandidat
-                try (PreparedStatement psDup = conn.prepareStatement("SELECT COUNT(*) FROM lamaran_anggota WHERE tim_id = ? AND kandidat_id = ?")) {
+                try (PreparedStatement psDup = conn.prepareStatement(
+                        "SELECT COUNT(*) FROM lamaran_anggota WHERE tim_id = ? AND kandidat_id = ?")) {
                     psDup.setInt(1, lamaran.getTimId());
                     psDup.setInt(2, lamaran.getKandidatId());
                     ResultSet rs = psDup.executeQuery();
@@ -181,7 +187,7 @@ public class RecruitmentRepository {
             } catch (Exception e) {
                 conn.rollback();
                 throw e;
-            } 
+            }
         }
     }
 
@@ -190,21 +196,25 @@ public class RecruitmentRepository {
             conn.setAutoCommit(false);
             try {
                 int kuota = 0;
-                try (PreparedStatement psTim = conn.prepareStatement("SELECT jumlah_anggota FROM tim_lomba WHERE id = ? FOR UPDATE")) {
+                try (PreparedStatement psTim = conn
+                        .prepareStatement("SELECT jumlah_anggota FROM tim_lomba WHERE id = ? FOR UPDATE")) {
                     psTim.setInt(1, timId);
                     ResultSet rs = psTim.executeQuery();
-                    if (!rs.next()) throw new Exception("Tim tidak ditemukan.");
+                    if (!rs.next())
+                        throw new Exception("Tim tidak ditemukan.");
                     kuota = rs.getInt("jumlah_anggota");
                 }
 
                 int kandidatId;
                 String posisiAsli;
                 StatusLamaran statusLama;
-                try (PreparedStatement psLam = conn.prepareStatement("SELECT kandidat_id, posisi_dilamar, status FROM lamaran_anggota WHERE id = ? AND tim_id = ? FOR UPDATE")) {
+                try (PreparedStatement psLam = conn.prepareStatement(
+                        "SELECT kandidat_id, posisi_dilamar, status FROM lamaran_anggota WHERE id = ? AND tim_id = ? FOR UPDATE")) {
                     psLam.setInt(1, lamaranId);
                     psLam.setInt(2, timId);
                     ResultSet rs = psLam.executeQuery();
-                    if (!rs.next()) throw new Exception("Data lamaran tidak ditemukan.");
+                    if (!rs.next())
+                        throw new Exception("Data lamaran tidak ditemukan.");
                     kandidatId = rs.getInt("kandidat_id");
                     posisiAsli = rs.getString("posisi_dilamar");
                     statusLama = StatusLamaran.fromString(rs.getString("status"));
@@ -221,7 +231,8 @@ public class RecruitmentRepository {
                 }
 
                 // Update lamaran_anggota
-                try (PreparedStatement psUpd = conn.prepareStatement("UPDATE lamaran_anggota SET status = ? WHERE id = ?")) {
+                try (PreparedStatement psUpd = conn
+                        .prepareStatement("UPDATE lamaran_anggota SET status = ? WHERE id = ?")) {
                     psUpd.setString(1, statusBaru.getDbValue());
                     psUpd.setInt(2, lamaranId);
                     psUpd.executeUpdate();
@@ -229,11 +240,13 @@ public class RecruitmentRepository {
 
                 // Sinkronkan ke tabel anggota_tim
                 if (statusBaru == StatusLamaran.DITERIMA) {
-                    try (PreparedStatement psCek = conn.prepareStatement("SELECT id FROM anggota_tim WHERE tim_id = ? AND user_id = ?")) {
+                    try (PreparedStatement psCek = conn
+                            .prepareStatement("SELECT id FROM anggota_tim WHERE tim_id = ? AND user_id = ?")) {
                         psCek.setInt(1, timId);
                         psCek.setInt(2, kandidatId);
                         if (!psCek.executeQuery().next()) {
-                            try (PreparedStatement psIns = conn.prepareStatement("INSERT INTO anggota_tim (tim_id, user_id, peran_di_tim, bergabung_pada) VALUES (?, ?, ?, NOW())")) {
+                            try (PreparedStatement psIns = conn.prepareStatement(
+                                    "INSERT INTO anggota_tim (tim_id, user_id, peran_di_tim, bergabung_pada) VALUES (?, ?, ?, NOW())")) {
                                 psIns.setInt(1, timId);
                                 psIns.setInt(2, kandidatId);
                                 psIns.setString(3, posisiAsli);
@@ -242,7 +255,8 @@ public class RecruitmentRepository {
                         }
                     }
                 } else {
-                    try (PreparedStatement psDel = conn.prepareStatement("DELETE FROM anggota_tim WHERE tim_id = ? AND user_id = ?")) {
+                    try (PreparedStatement psDel = conn
+                            .prepareStatement("DELETE FROM anggota_tim WHERE tim_id = ? AND user_id = ?")) {
                         psDel.setInt(1, timId);
                         psDel.setInt(2, kandidatId);
                         psDel.executeUpdate();
@@ -252,14 +266,16 @@ public class RecruitmentRepository {
                 // Sinkronkan status_tim ('closed' jika penuh, 'open' jika masih ada slot)
                 int totalDiterima = countDiterima(conn, timId);
                 String statusTimBaru = (totalDiterima >= kuota) ? "closed" : "open";
-                try (PreparedStatement psUpdTim = conn.prepareStatement("UPDATE tim_lomba SET status_tim = ? WHERE id = ?")) {
+                try (PreparedStatement psUpdTim = conn
+                        .prepareStatement("UPDATE tim_lomba SET status_tim = ? WHERE id = ?")) {
                     psUpdTim.setString(1, statusTimBaru);
                     psUpdTim.setInt(2, timId);
                     psUpdTim.executeUpdate();
                 }
 
                 conn.commit();
-                return "Keputusan disimpan (" + totalDiterima + "/" + kuota + " diterima). Status tim: " + statusTimBaru.toUpperCase();
+                return "Keputusan disimpan (" + totalDiterima + "/" + kuota + " diterima). Status tim: "
+                        + statusTimBaru.toUpperCase();
             } catch (Exception e) {
                 conn.rollback();
                 throw e;
@@ -268,12 +284,11 @@ public class RecruitmentRepository {
     }
 
     private int countDiterima(Connection conn, int timId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM lamaran_anggota WHERE tim_id = ? AND LOWER(status) = 'diterima'")) {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT COUNT(*) FROM lamaran_anggota WHERE tim_id = ? AND LOWER(status) = 'diterima'")) {
             ps.setInt(1, timId);
             ResultSet rs = ps.executeQuery();
             return rs.next() ? rs.getInt(1) : 0;
         }
     }
 }
-
-

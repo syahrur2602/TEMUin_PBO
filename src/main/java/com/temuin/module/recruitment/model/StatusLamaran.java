@@ -1,7 +1,7 @@
 package com.temuin.module.recruitment.model;
 
 public enum StatusLamaran {
-    PENDING("Pending"),
+    PENDING("Menunggu"),
     DITERIMA("Diterima"),
     DITOLAK("Ditolak");
 

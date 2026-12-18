@@ -1,10 +1,11 @@
 package com.temuin.module.recruitment.ui;
 
-import com.temuin.module.recruitment.model.KebutuhanRole;
+
 import com.temuin.module.recruitment.model.LamaranAnggota;
 import com.temuin.module.recruitment.model.StatusLamaran;
-import com.temuin.module.recruitment.model.TimLomba;
-import com.temuin.module.recruitment.repository.RecruitmentRepository;
+import com.temuin.module.recruitment.service.RecruitmentService;
+import com.temuin.shared.model.KebutuhanRole;
+import com.temuin.shared.model.TimLomba;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -14,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RecruitmentPanel extends JPanel{
-    private final RecruitmentRepository repository = new RecruitmentRepository();
+    private final RecruitmentService service = new RecruitmentService();
     private List<LamaranAnggota> currentLamaranList = new ArrayList<>();
 
     // Tab 1: Form Pengajuan Lamaran
@@ -146,7 +147,7 @@ public class RecruitmentPanel extends JPanel{
 
     private void loadAllData() {
         try {
-            List<TimLomba> timList = repository.findAllTim();
+            List<TimLomba> timList = service.getSemuaTim();
             cbTimApply.removeAllItems();
             cbTimKelola.removeAllItems();
             for (TimLomba tim : timList) {
@@ -185,7 +186,7 @@ public class RecruitmentPanel extends JPanel{
         try {
             int kandidatId = Integer.parseInt(txtKandidatId.getText().trim());
             LamaranAnggota lamaran = new LamaranAnggota(tim.getId(), kandidatId, role.getNamaRole(), txtPesan.getText());
-            repository.ajukanLamaran(lamaran);
+            service.ajukanLamaran(lamaran);
 
             JOptionPane.showMessageDialog(this, "Lamaran berhasil diajukan!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             txtPesan.setText("");
@@ -206,7 +207,7 @@ public class RecruitmentPanel extends JPanel{
         lblStatusTim.setText("Kuota: " + tim.getJumlahDiterima() + "/" + tim.getJumlahAnggota()
                 + " | Status: " + tim.getStatusTim().toUpperCase());
         try {
-            currentLamaranList = repository.findLamaranByTim(tim.getId());
+            currentLamaranList = service.getLamaranByTim(tim.getId());
             for (LamaranAnggota la : currentLamaranList) {
                 tableModel.addRow(new Object[]{
                     la.getId(),
@@ -233,7 +234,7 @@ public class RecruitmentPanel extends JPanel{
         StatusLamaran newStatus = (StatusLamaran) cbStatusKeputusan.getSelectedItem();
 
         try {
-            String msg = repository.ubahStatusLamaran(selected.getId(), selected.getTimId(), newStatus);
+            String msg = service.prosesKeputusanLamaran(selected.getId(), selected.getTimId(), newStatus);
             JOptionPane.showMessageDialog(this, msg, "Berhasil", JOptionPane.INFORMATION_MESSAGE);
             loadAllData();
         } catch (Exception ex) {
